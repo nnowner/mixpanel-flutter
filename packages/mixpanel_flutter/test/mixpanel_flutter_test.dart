@@ -529,6 +529,17 @@ void main() {
       );
     });
 
+    test('check resetAndWait call', () async {
+      _mixpanel.resetAndWait();
+      expect(
+        methodCall,
+        isMethodCall(
+          'resetAndWait',
+          arguments: null,
+        ),
+      );
+    });
+
     test('check getDistinctId call', () async {
       _mixpanel.getDistinctId();
       expect(

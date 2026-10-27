@@ -157,6 +157,9 @@ public class SwiftMixpanelFlutterPlugin: NSObject, FlutterPlugin {
         case "reset":
             handleReset(call, result: result)
             break
+        case "resetAndWait":
+            handleResetAndWait(call, result: result)
+            break
         case "getDistinctId":
             handleGetDistinctId(call, result: result)
             break
@@ -459,6 +462,17 @@ public class SwiftMixpanelFlutterPlugin: NSObject, FlutterPlugin {
     private func handleReset(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
         instance?.reset()
         result(nil)
+    }
+
+    private func handleResetAndWait(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+        guard let instance = instance else {
+            result(nil)
+            return
+        }
+        // reset() applies the change on the SDK's tracking queue; the completion runs on the main queue after it.
+        instance.reset {
+            result(nil)
+        }
     }
     
     private func handleGetDistinctId(_ call: FlutterMethodCall, result: @escaping FlutterResult) {

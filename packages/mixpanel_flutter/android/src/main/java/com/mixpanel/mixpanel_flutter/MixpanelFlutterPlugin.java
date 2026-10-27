@@ -136,6 +136,8 @@ public class MixpanelFlutterPlugin implements FlutterPlugin, MethodCallHandler {
                 handleEventElapsedTime(call, result);
                 break;
             case "reset":
+            // MixpanelAPI.reset() is synchronous, so the reply already comes after the reset.
+            case "resetAndWait":
                 handleReset(call, result);
                 break;
             case "getDistinctId":

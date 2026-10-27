@@ -7,6 +7,7 @@
   - Existing installs keep the anonymous id the native SDK already persisted, so `distinct_id` becomes `$device:<existing device id>` after `reset()`.
   - New installs get a random UUID.
   - The id is kept outside the SDK's own storage, which `reset()` clears: SharedPreferences `com.mixpanel.mixpanel_flutter.DeviceId_<token>` on Android, `UserDefaults.standard` key `mixpanel_flutter-<token>-deviceId` on iOS and macOS.
+- Add `resetAndWait()`. It resets like `reset()` but completes only after the reset has been applied. On iOS and macOS `reset()` completes before the SDK replaces the distinct id, so `getDistinctId()` right after it can still return the previous id.
 
 ## [v3.2.0](https://github.com/mixpanel/mixpanel-flutter/tree/v3.2.0) (2026-11-02)
 
