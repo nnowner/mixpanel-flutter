@@ -140,6 +140,7 @@ class MixpanelFlutterPlugin {
         handleTimeEvent(call);
         break;
       case "reset":
+      case "resetAndWait":
         handleReset();
         break;
       case "getDistinctId":
