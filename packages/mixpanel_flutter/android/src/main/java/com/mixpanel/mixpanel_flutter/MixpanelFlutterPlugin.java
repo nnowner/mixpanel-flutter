@@ -3,6 +3,7 @@ package com.mixpanel.mixpanel_flutter;
 import androidx.annotation.NonNull;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 
 import io.flutter.plugin.common.StandardMethodCodec;
 
@@ -13,6 +14,7 @@ import org.json.JSONObject;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.UUID;
 
 import io.flutter.embedding.engine.plugins.FlutterPlugin;
 import io.flutter.plugin.common.MethodCall;
@@ -38,6 +40,13 @@ public class MixpanelFlutterPlugin implements FlutterPlugin, MethodCallHandler {
     private FlutterPluginBinding flutterPluginBinding;
 
     private static final Map<String, Object> EMPTY_HASHMAP = new HashMap<>();
+
+    // Where the plugin keeps the device id it hands to the SDK, so that reset() does not replace it.
+    private static final String DEVICE_ID_PREFS_PREFIX = "com.mixpanel.mixpanel_flutter.DeviceId_";
+    private static final String DEVICE_ID_KEY = "device_id";
+    // mixpanel-android's per-instance identity store. The plugin uses the token as the instance key.
+    private static final String SDK_PREFS_PREFIX = "com.mixpanel.android.mpmetrics.MixpanelAPI_";
+    private static final String SDK_ANONYMOUS_ID_KEY = "anonymous_id";
 
     public MixpanelFlutterPlugin() {
     }
@@ -298,10 +307,14 @@ public class MixpanelFlutterPlugin implements FlutterPlugin, MethodCallHandler {
             }
         }
 
+        // Resolved once here: the SDK calls the provider again on reset(), after clearing its own storage.
+        final String deviceId = loadPersistentDeviceId(token);
+
         // Build MixpanelOptions with feature flags configuration
         MixpanelOptions.Builder optionsBuilder = new MixpanelOptions.Builder()
                 .optOutTrackingDefault(optOutTrackingDefault == null ? false : optOutTrackingDefault)
-                .superProperties(superAndMixpanelProperties);
+                .superProperties(superAndMixpanelProperties)
+                .deviceIdProvider(() -> deviceId);
 
         if (serverURL != null && !serverURL.trim().isEmpty()) {
             optionsBuilder.serverURL(serverURL);
@@ -325,6 +338,25 @@ public class MixpanelFlutterPlugin implements FlutterPlugin, MethodCallHandler {
         mixpanel = MixpanelAPI.getInstance(context, token, trackAutoEvents, optionsBuilder.build());
 
         result.success(Integer.toString(mixpanel.hashCode()));
+    }
+
+    /**
+     * Returns the device id that stays the same across reset() calls.
+     * Existing installs keep the anonymous id the SDK already persisted; new installs get a random UUID.
+     */
+    private String loadPersistentDeviceId(String token) {
+        SharedPreferences prefs = context.getSharedPreferences(DEVICE_ID_PREFS_PREFIX + token, Context.MODE_PRIVATE);
+        String deviceId = prefs.getString(DEVICE_ID_KEY, null);
+        if (deviceId != null && !deviceId.isEmpty()) {
+            return deviceId;
+        }
+        SharedPreferences sdkPrefs = context.getSharedPreferences(SDK_PREFS_PREFIX + token, Context.MODE_PRIVATE);
+        deviceId = sdkPrefs.getString(SDK_ANONYMOUS_ID_KEY, null);
+        if (deviceId == null || deviceId.isEmpty()) {
+            deviceId = UUID.randomUUID().toString();
+        }
+        prefs.edit().putString(DEVICE_ID_KEY, deviceId).apply();
+        return deviceId;
     }
 
     private void handleSetServerURL(MethodCall call, Result result) {

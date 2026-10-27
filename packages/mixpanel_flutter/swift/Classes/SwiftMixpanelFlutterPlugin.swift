@@ -279,6 +279,9 @@ public class SwiftMixpanelFlutterPlugin: NSObject, FlutterPlugin {
             )
         }
 
+        // Resolved once here: the SDK calls the provider again on reset(), after clearing its own storage.
+        let deviceId = SwiftMixpanelFlutterPlugin.persistentDeviceId(instanceName: token)
+
         let options = MixpanelOptions(
             token: token,
             flushInterval: defaultFlushInterval,
@@ -287,11 +290,27 @@ public class SwiftMixpanelFlutterPlugin: NSObject, FlutterPlugin {
             optOutTrackingByDefault: optOutTrackingDefault ?? false,
             superProperties: MixpanelTypeHandler.mixpanelProperties(properties: superProperties, mixpanelProperties: mixpanelProperties),
             serverURL: serverURL,
+            deviceIdProvider: { deviceId },
             featureFlagOptions: featureFlagOptions
         )
         instance = Mixpanel.initialize(options: options)
 
         result(nil)
+    }
+
+    /// Returns the device id that stays the same across `reset()` calls.
+    /// Existing installs keep the anonymous id the SDK already persisted; new installs get a random UUID.
+    private static func persistentDeviceId(instanceName: String) -> String {
+        let key = "mixpanel_flutter-\(instanceName)-deviceId"
+        if let deviceId = UserDefaults.standard.string(forKey: key), !deviceId.isEmpty {
+            return deviceId
+        }
+        // Mixpanel-swift's identity store; reset() deletes these keys, so the plugin keeps its own copy above.
+        let sdkKey = "mixpanel-\(instanceName)-MPAnonymousId"
+        let sdkDeviceId = UserDefaults(suiteName: "Mixpanel")?.string(forKey: sdkKey)
+        let deviceId = sdkDeviceId.flatMap { $0.isEmpty ? nil : $0 } ?? UUID().uuidString
+        UserDefaults.standard.set(deviceId, forKey: key)
+        return deviceId
     }
     
     private func handleSetServerURL(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
