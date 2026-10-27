@@ -1,5 +1,13 @@
 # Changelog
 
+## v3.2.1 (fork: nn/persistent-device-id)
+
+### Changes
+- Keep the device id across `reset()` on Android, iOS and macOS. The plugin passes a `deviceIdProvider` to the native SDKs that always returns the same id.
+  - Existing installs keep the anonymous id the native SDK already persisted, so `distinct_id` becomes `$device:<existing device id>` after `reset()`.
+  - New installs get a random UUID.
+  - The id is kept outside the SDK's own storage, which `reset()` clears: SharedPreferences `com.mixpanel.mixpanel_flutter.DeviceId_<token>` on Android, `UserDefaults.standard` key `mixpanel_flutter-<token>-deviceId` on iOS and macOS.
+
 ## [v3.2.1](https://github.com/mixpanel/mixpanel-flutter/tree/v3.2.1) (2026-12-10)
 
 ### Fixes
