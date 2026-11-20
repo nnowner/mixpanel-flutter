@@ -144,14 +144,20 @@ void main() {
     expect(events, isEmpty);
   });
 
-  for (final operation in ['identify', 'reset']) {
+  final identityChanges = <String, Future<void> Function(Mixpanel)>{
+    'identify': (mixpanel) => mixpanel.identify('user'),
+    'reset': (mixpanel) => mixpanel.reset(),
+    'resetAndWait': (mixpanel) => mixpanel.resetAndWait(),
+  };
+  for (final MapEntry(key: operation, value: changeIdentity)
+      in identityChanges.entries) {
     testWidgets('$operation cancels a pending dead check', (tester) async {
       await init();
       await tester.pumpWidget(host(button()));
       await tester.tap(find.text('Buy'));
       // A separate handle shares the same native identity.
       final other = Mixpanel('test');
-      await (operation == 'identify' ? other.identify('user') : other.reset());
+      await changeIdentity(other);
       await tester.pump(const Duration(milliseconds: 501));
       await tester.pump();
       expect(named(r'$mp_click'), hasLength(1));

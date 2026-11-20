@@ -896,6 +896,7 @@ class Mixpanel {
   /// On iOS and macOS [reset] completes before the SDK replaces the distinct id, so [getDistinctId] called right
   /// after it can still return the previous id. Android and web reset synchronously.
   Future<void> resetAndWait() async {
+    _cancelPendingAutocapture?.call();
     await _channel.invokeMethod<void>('resetAndWait');
   }
 
